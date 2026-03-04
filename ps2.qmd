@@ -98,7 +98,7 @@ ssm_plot
 Make a summary table first why?
 
 ```{r}
-ggsave("output/ssm_treatment_histogram.png", plot,
+ggsave("output/ssm_treatment_histogram.png", plot = ssm_plot,
        width = 8, height = 5)
 ```
 
@@ -197,4 +197,29 @@ head(ccap)
 
 There are 11948 observations in the gay_r dataset, and 43998 observations in the ccap dataset.
 
-Q2.
+**Q2.2 Extract the baseline feeling thermometer (therm1) for Study 1 from gayreshaped.csv. Calculate its mean, median, and standard deviation. Then do the same for gaytherm from ccap2012.csv (remove NAs). Report both sets of statistics side by side. What do you notice? (1–2 sentences)**
+
+```{r}
+
+#stats for gay_r: 
+mean(gay_r$therm1, na.rm = TRUE) 
+median(gay_r$therm1, na.rm = TRUE) 
+sd(gay_r$therm1, na.rm = TRUE) 
+
+#stats for ccap: 
+mean(ccap$gaytherm, na.rm = TRUE) 
+median(ccap$gaytherm, na.rm = TRUE) 
+sd(ccap$gaytherm, na.rm = TRUE) 
+
+table_gayr_ccap <- data.frame(
+  Dataset = c("gayreshaped", "ccap2012"), 
+  Mean = c(mean(gay_r$therm1, na.rm = TRUE),
+           mean(ccap$gaytherm, na.rm = TRUE)), 
+  Median = c(median(gay_r$therm1, na.rm = TRUE), 
+             median(ccap$gaytherm, na.rm = TRUE)),
+  "Standard Deviation" = c(sd(gay_r$therm1, na.rm = TRUE),
+                         sd(ccap$gaytherm, na.rm = TRUE))
+)
+table_gayr_ccap
+knitr::kable(table_gayr_ccap, digits = 2)
+```
