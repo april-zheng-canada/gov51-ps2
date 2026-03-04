@@ -223,3 +223,39 @@ table_gayr_ccap <- data.frame(
 table_gayr_ccap
 knitr::kable(table_gayr_ccap, digits = 2)
 ```
+
+Noticed that they have very similar means, medians and standard-deviations. ccap2012 has a slightly higher mean, median and wider spread indicated by a standard deviation 0.8 points higher than gayreshaped dataset.
+
+**Q2.3 Create side-by-side histograms comparing the LaCour Study 1 baseline (therm1) and the CCAP data (gaytherm). Use the same bin breaks for both: breaks = seq(0, 100, by = 5).**
+
+**Hint: Combine the two datasets into one data frame with a column indicating the source, then use ggplot() with facet_wrap().**
+
+**Do these look like they came from different populations? (2–3 sentences)**
+
+```{r}
+LaCour_df <- data.frame(
+  therm = gay_r$therm1[gay_r$study == 1], 
+  source = "LaCour"
+)
+
+CCAP_df <- data.frame(
+  therm = ccap$gaytherm,
+  source = "CCAP"
+)
+
+combined_df <- rbind(LaCour_df, CCAP_df)
+
+plot_lacour_ccap <- ggplot(combined_df, aes(x = therm))+
+  geom_histogram(breaks = seq(0,100, by=5)) +
+  facet_wrap(~ source) + 
+  labs(title = "Comparing LaCour's and CCAP's dataset")
+
+plot_lacour_ccap
+```
+
+The histograms look like they came from the same source. There are peaks in the data around 0, 50 and 100 with similar smaller peaks around these major ones. Similar minimum around 25, and greater density from 50 to 100 compared to 0 to 50. Similar fluctuations too...
+
+```{r}
+ggsave("output/lacour_ccap_histogram.png", plot = plot_lacour_ccap,
+       width = 8, height = 5)
+```
