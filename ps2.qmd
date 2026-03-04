@@ -1,0 +1,200 @@
+---
+title: "Gov 51: Problem Set 2"
+author: "April Zheng"
+date: "February 11, 2026"
+format: html
+editor: visual
+---
+
+GitHub Repository Link: [https://github.com/april-zheng-canada/gov51-ps2](https://github.com/april-zheng-canada/gov51-ps2.git)
+
+## Part 1: The Original Study
+
+### **1.1 Exploring the Experiment**
+
+```{r}
+library(tidyverse)
+library(dplyr)
+library(ggplot2)
+
+gay <- read_csv("data/raw/gay.csv")
+
+view(gay)
+```
+
+[**Q1.1:**]{.underline} **How many total observations are in gay.csv? How many unique values does study take? List all the treatment conditions in the treatment variable.**
+
+```{r}
+nrow(gay) 
+
+length(unique(gay$study))
+
+unique(gay$study)
+
+unique(gay$treatment)
+```
+
+There is a total of 69592 observations. The variable "study" records 2 unique values: '1' and '2'. The variable "treatment" has 5 conditions: No Contact, Recycling Script by Gay Canvasser, Same-Sex Marriage Script by Gay Canvasser, Recycling Script by Straight Canvasser, Same-Sex Marriage Script by Straight Canvasser.
+
+[**Q1.2:**]{.underline} **Filter to Study 1, Wave 1 only. Calculate the mean of ssm (same-sex marriage attitude, scored 1-5) for each treatment group using group_by() and summarize(). Which treatment group shows the highest average support?**
+
+```{r}
+
+gay_filtered_1 <- gay |>
+  filter(study == 1, wave == 1) |> 
+  group_by(treatment) |>
+  summarize(
+    mean_ssm = mean(ssm), 
+    .groups = 'drop'
+  ) 
+
+print(gay_filtered_1)
+
+
+
+```
+
+The treatment group with the highest average support for same-sex marriage is Recycling Script by Gay Canvasser at 3.13 on the 5-point scale.
+
+[**Q1.3:**]{.underline} **Still using Study 1, Wave 1, calculate the standard deviation of ssm within each treatment group. Are the standard deviations roughly similar across groups? Why is this important in a randomized experiment? (2–3 sentences)**
+
+```{r}
+
+gay_filtered_2 <- gay |>
+  filter(study == 1, wave == 1) |> 
+  group_by(treatment) |>
+  summarize(
+    sd_ssm = sd(ssm), 
+    .groups = 'drop'
+  ) 
+
+print(gay_filtered_2)
+```
+
+The standard deviations are roughly similar across all 5 treatment groups, ranging from 1.67 to 1.70. This is important for randomized experiments as it signals that the treatment groups are similar enough so that any observed differences in outcomes can be attributed to the treatment rather than any pre-existing variations in the groups.
+
+[**Q1.4:**]{.underline} **Create a bar plot of the mean ssm by treatment group (Study 1, Wave 1) using ggplot() with geom_col(). Hint: First create a summary data frame with the means, then plot it.**
+
+```{r}
+ssm_plot <- ggplot(data = gay_filtered_1, mapping = aes(x = treatment, y = mean_ssm)) + 
+  geom_col(width = 0.7) + 
+  scale_x_discrete(labels = c("No Contact", "Recycling Script \n(Gay Canvasser)", "Recycling Script \n(Straight \nCanvasser)", "Same-Sex \nMarriage Script \n(Gay Canvasser)", "Same-Sex \nMarriage Script \n(Straight Canvasser)")) + 
+  coord_cartesian(ylim = c(1,5)) + 
+  theme_minimal(base_size = 9) + 
+  theme(
+    axis.title.x = element_text(
+                  margin = margin(t = 10, unit = "pt")
+                )
+  ) + 
+  labs(
+    title = "Average ssm by Treatment Group",
+    x = "Treatment Group", 
+    y = "Average ssm score (1-5)"
+  )
+
+ssm_plot
+```
+
+Make a summary table first why?
+
+```{r}
+ggsave("output/ssm_treatment_histogram.png", plot,
+       width = 8, height = 5)
+```
+
+### **1.2 Checking Balance and Comparing Outcomes**
+
+**Q1.5 A well-run randomized experiment should produce groups that look similar at baseline. Filter gay.csv to Study 1, Wave 1. Compare the “Same-Sex Marriage Script by Gay Canvasser” group and the “No Contact” group:**
+
+• **Calculate the mean and SD of ssm for each group**
+
+• **Compute the standardized difference in means**
+
+**A standardized difference below 0.25 in absolute value suggests good balance. Do these groups look similar at baseline? (2–3 sentences)**
+
+```{r}
+
+gay_filtered_3 <- gay |>
+  filter(study == 1, wave == 1, treatment %in% c("Same-Sex Marriage Script by Gay Canvasser", "No Contact")) |>
+  group_by(treatment) |>
+  summarize(
+    mean_ssm = mean(ssm), 
+    sd_ssm = sd(ssm), 
+    .groups = 'drop'
+  ) 
+  
+gay_filtered_3
+
+#Create objects for the mean and sd values: 
+mean_gay_canvas <- gay_filtered_3$mean_ssm[gay_filtered_3$treatment == "Same-Sex Marriage Script by Gay Canvasser"]
+
+mean_no_contact <- gay_filtered_3$mean_ssm[gay_filtered_3$treatment == "No Contact"]
+
+sd_gay_canvas <- gay_filtered_3$sd_ssm[gay_filtered_3$treatment == 
+  "Same-Sex Marriage Script by Gay Canvasser"]
+
+sd_no_contact <- gay_filtered_3$sd_ssm[gay_filtered_3$treatment == "No Contact"]
+
+#compute std difference in means (aka. Cohen's d) using the given formula: 
+
+std_mean_diff <- (mean_gay_canvas - mean_no_contact) / sqrt((sd_gay_canvas^2 + sd_no_contact^2)/2)
+
+std_mean_diff
+  
+```
+
+Both treatment groups have similar mean ssm values and standard deviation of ssm values, suggesting that they are similar at baseline. The standard difference in means calculated above is 0.01 in absolute value, which is less than 0.25 suggesting that there is a good balance (BUT WHAT DOES THIS MEAN???)????????/
+
+[**Q1.6:**]{.underline} **Now look at the outcomes. Filter to Study 1, Wave 2 only. Calculate the mean ssm for the gay canvasser group and the No Contact group. What is the difference in means (gay canvasser minus no contact)? Interpret: since the groups were balanced at baseline, what does a difference at Wave 2 suggest? (2–3 sentences)**
+
+```{r}
+
+gay_filtered_4 <- gay |>
+  mutate(
+    treatment = case_when(
+      treatment %in% c("Same-Sex Marriage Script by Gay Canvasser", "Recycling Script by Gay Canvasser") ~ "Gay Canvasser", 
+      TRUE ~ treatment
+    )
+  ) |>
+  filter(study == 1, wave == 2, treatment %in% c("Gay Canvasser", "No Contact")) |>
+  group_by(treatment) |>
+  summarize(
+    mean_ssm = mean(ssm), 
+    sd_ssm = sd(ssm), 
+    .groups = 'drop'
+  ) 
+
+gay_filtered_4
+```
+
+We observe that the mean ssm value in Wave 2 of the collective Gay Canvasser group and the No Contact group differ by 0.08 points on a 1-5 point scale, which is much greater than the 0.018 point difference between the two groups in Wave 1. This suggests that the growth in difference seen from Wave 1 to Wave 2 must be attributed to the differences in treatment and not any inherent variations within the group.
+
+## Part 2: The Forensic Discovery
+
+### **2.1 The Baseline Distribution**
+
+**Q2.1 Load gayreshaped.csv and ccap2012.csv. Report the number of observations and column names for each dataset. In gayreshaped.csv, the variables therm1 through therm4 represent feeling thermometer scores (0–100) toward gay men and lesbians, measured at each survey wave.**
+
+```{r}
+gay_r <- read_csv("data/raw/gayreshaped.csv")
+ccap <- read_csv("data/raw/ccap2012.csv")
+
+view(gay_r)
+view(ccap)
+```
+
+```{r}
+nrow(gay_r)
+head(gay_r)
+
+```
+
+```{r}
+nrow(ccap)
+head(ccap)
+
+```
+
+There are 11948 observations in the gay_r dataset, and 43998 observations in the ccap dataset.
+
+Q2.
