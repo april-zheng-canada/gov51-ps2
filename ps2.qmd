@@ -259,3 +259,50 @@ The histograms look like they came from the same source. There are peaks in the 
 ggsave("output/lacour_ccap_histogram.png", plot = plot_lacour_ccap,
        width = 8, height = 5)
 ```
+
+### **2.2 Re-test Reliability**
+
+**Q2.4: For both the Study 1 and Study 2 control groups (“No Contact”), calculate:**
+
+**(a) The correlation between therm1 and therm2 (use cor() with use = "complete.obs")**
+
+**(b) The standard deviation of the within-person change (therm2 - therm1)**
+
+**Present your results side by side. A re-test correlation of 0.95–0.97 is typical for real feeling thermometer data. Which study shows a more plausible pattern, and why? (3–4 sentences)**
+
+```{r}
+#Correlation Computation: 
+study1_control <- gay_r |>
+  filter(study == 1, treatment == "No Contact")
+
+study2_control <- gay_r |>
+  filter(study == 2, treatment == "No Contact")
+
+#Correlation between therm1 and therm 2 for Study 1:
+
+cor1 <- cor(study1_control$therm1, study1_control$therm2, use = "complete.obs")
+
+#Correlation between therm1 and therm 2 for Study 2:
+cor2 <- cor(study2_control$therm1, study2_control$therm2, use = "complete.obs")
+
+
+```
+
+```{r}
+#standard deviation of change: 
+
+sd1 <- sd(study1_control$therm2 - study1_control$therm1, na.rm = TRUE) 
+
+sd2 <- sd(study2_control$therm2 - study2_control$therm1, na.rm = TRUE)
+
+```
+
+```{r}
+results <- data.frame(
+  Study = c("Study 1", "Study 2"),
+  Correlation = c(cor1, cor2),
+  SD_Change = c(sd1, sd2)
+)
+
+results
+```
