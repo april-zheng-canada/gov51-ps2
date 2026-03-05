@@ -2,7 +2,7 @@
 title: "Gov 51: Problem Set 2"
 author: "April Zheng"
 date: "February 11, 2026"
-format: html
+format: pdf
 editor: visual
 ---
 
@@ -547,10 +547,10 @@ COME TO THIS LATER
 
 ```{r}
 
-study1_control_lm2 <- gay_r |>
+study1_control_lm1 <- gay_r |>
   filter(study == 1, treatment == "No Contact") 
 
-fit_s1 <- lm(therm2 ~ therm1, data = study1_control_lm)
+fit_s1 <- lm(therm2 ~ therm1, data = study1_control_lm1)
 summary(fit_s1)
 
 
@@ -560,9 +560,55 @@ summary(fit_s1)
 
 ```{r}
 
-study1_control_lm2 <- gay_r |>
+study2_control_lm2 <- gay_r |>
   filter(study == 2, treatment == "No Contact") 
 
-fit_s2 <- lm(therm2 ~ therm1, data = study1_control_lm)
-summary(fit_s1)
+fit_s2 <- lm(therm2 ~ therm1, data = study2_control_lm2)
+summary(fit_s2)
 ```
+
+From the first linear regression (for Study 1), we see that the therm1 coefficient (or **𝛽**1) is 0.99 ≈ 1 and the adjusted R squared value is 0.995 ≈ 1, characteristic of fabricated data. Contrastingly, for Study 2, the therm1 coefficient (or **𝛽**1) is 0.97 \< 1 and the adjusted R squared value is 0.95, a lower R-squared value than in Study 1.
+
+### **4.2 Comparing Groups with Regression** 
+
+**Q4.3:** **Now use regression to compare the two groups in Study 2. Create a binary variable treated that equals 1 for the “Same-Sex Marriage Script by Gay Canvasser” group and 0 for the “No Contact” group. Then fit: therm2𝑖 = 𝛽0 + 𝛽1 × treated𝑖 + 𝜖𝑖.**
+
+**Report̂ 𝛽1, its standard error, t-statistic, and p-value. Comparê 𝛽1 to the difference in means you calculated in Q3.4 — what do you notice? What doeŝ 𝛽0 estimate? Is the difference between groups statistically significant at 𝛼 = 0.05?**
+
+**Note: Filter to only the gay canvasser and no contact groups before running the regression.**
+
+```{r}
+
+gayr_comp_reg <- gay_r |>
+  filter(study == 2) |>
+  mutate(
+    treat = case_when(
+      treatment == "Same-Sex Marriage Script by Gay Canvasser" ~ 1, 
+      TRUE ~ 0 
+    )
+  ) 
+  
+
+fit_comp_reg <- lm(therm2 ~ therm1, data = gayr_comp_reg)
+summary(fit_comp_reg)
+
+
+```
+
+𝛽1 = 0.967
+
+standard error = 7.963 on 2130 degrees of freedom (how far actual therm2 values are away from the regression line).
+
+standard error of slope: 0.393
+
+t-value: 159.97
+
+p-value \< 2e-16
+
+COME BACK TO THIS!!!!!! NOT GETTING THE RIGHT VALUES FOR THERM1 ESTIMATE
+
+### **4.3 Controlling for Baseline Attitudes**
+
+Q4.4
+
+Q4.5
