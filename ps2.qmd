@@ -409,7 +409,7 @@ SHOULD I DO COUNT OR SHOULD I DO PROPORTION?
 
 ```{r}
 gay_r_baseline <- gay_r |>
-  filter(study == 1, treatment %in% c("Same-Sex Marriage Script by Gay Canvasser", "No Contact")) |>
+  filter(study == 2, treatment %in% c("Same-Sex Marriage Script by Gay Canvasser", "No Contact")) |>
   group_by(treatment) |>
   summarize(
     mean_therm1 = mean(therm1), 
@@ -442,6 +442,127 @@ Yes the two groups look balanced - the mean of therm1 are both similar, only dif
 
 ```{r}
 
+gay_r_postconvo <- gay_r |>
+  filter(study == 2, treatment %in% c("Same-Sex Marriage Script by Gay Canvasser", "No Contact")) |>
+  group_by(treatment) |>
+  summarize(
+    mean_therm2 = mean(therm2, na.rm = TRUE), 
+    sd_therm2 = sd(therm2, na.rm = TRUE), 
+    .groups = 'drop'
+  )
+
+gay_r_postconvo
+
+```
+
+```{r}
 
 
+mean(gay_r$therm2[gay_r$treatment == "Same-Sex Marriage Script by Gay Canvasser"], na.rm = TRUE) - mean(gay_r$therm2[gay_r$treatment == "No Contact"], na.rm = TRUE) 
+```
+
+The difference between this specific treatment group and the control is 1.91.
+
+### **3.3 Uncertainty Around the Difference** 
+
+**Q3.5: Calculate the standard error of the difference in post-period means from Q3.4. Then contruct a 95% confidence interval. Does the CI include zero? What does this tell you about whether the groups differ after the conversations?**
+
+```{r}
+gay_r_stats <- gay_r |>
+  filter(study == 2, 
+         treatment %in% c("Same-Sex Marriage Script by Gay Canvasser", "No Contact")) |>
+  group_by(treatment) |>
+  summarize(
+    mean_therm2 = mean(therm2, na.rm = TRUE), 
+    sd_therm2 = sd(therm2, na.rm = TRUE), 
+    n = sum(!is.na(therm2)),
+    .groups = 'drop'
+  )
+
+gay_r_stats
+
+#create objects: 
+
+sd_treat <- gay_r_stats$sd_therm2[gay_r_stats$treatment == "Same-Sex Marriage Script by Gay Canvasser"] 
+sd_control <- gay_r_stats$sd_therm2[gay_r_stats$treatment == "No Contact"]
+
+n_treat <- gay_r_stats$n[gay_r_stats$treatment == "Same-Sex Marriage Script by Gay Canvasser"] 
+n_control <- gay_r_stats$n[gay_r_stats$treatment == "No Contact"] 
+
+mean_treat <- gay_r_stats$mean_therm2[gay_r_stats$treatment == "Same-Sex Marriage Script by Gay Canvasser"]
+mean_control <- gay_r_stats$mean_therm2[gay_r_stats$treatment == "No Contact"]
+
+#Standard Error: 
+
+SE <- sqrt((sd_treat^2 /n_treat) + (sd_control^2 / n_control)) 
+SE
+
+#95% CI: 
+
+effect <- mean_treat - mean_control 
+lower_bound <- effect - 1.96*SE 
+upper_bound <- effect + 1.96*SE
+c(lower_bound, upper_bound)
+```
+
+The 95% CI ranges from 1.13 to 6.00 thermometer points and does not include 0, so we can reject the null hypothesis of no statistical significance in the results between the two groups. This means that survey respondents that spoke with the gay canvasser reported warmer attitudes toward gay people after the conversation, and that this finding is not due to randomness, but is statistically significant.
+
+### **3.4 Tracking Attitudes Over Time** 
+
+**Q3.6: For the Study 2 control group, calculate the correlation between therm1 and each subsequent wave: therm2, therm3, and therm4. Use cor() with use = "complete.obs". Do the correlations decay over time (i.e., do more distant waves correlate less with baseline)? What does this pattern tell you about the stability of real survey measurements? (2–3 sentences)**
+
+```{r}
+
+gay_r_cor <- gay_r |>
+  filter(
+    study == 2, 
+    treatment == "No Contact"
+  )
+
+(cor12 <- cor(gay_r_cor$therm1, gay_r_cor$therm2, use = "complete.obs"))
+(cor13 <- cor(gay_r_cor$therm1, gay_r_cor$therm3, use = "complete.obs"))
+(cor14 <- cor(gay_r_cor$therm1, gay_r_cor$therm4, use = "complete.obs"))
+
+```
+
+They do not decay over time. Therm4 correlated stronger with Therm1 than did with Therm3. This tells us that the measurements do not necessarily decay with time, and they might be more stable than we anticipate them to be (ie. peoples' attitudes might be more sticky than we anticipate - people's attitudes do change after the treatment, however, they revert back to their original beliefs after a long enough time).
+
+**Q3.7: You’ve now analyzed fabricated data (Study 1), caught the fraud, and examined more realistic data (Study 2). In 5–6 sentences, discuss:**
+
+**• What makes Study 2’s data different from Study 1’s data? Be specific about which statistics differ and by how much.**
+
+**• Why is it important that real treatment effects are smaller and messier than fabricated ones?**
+
+**• What role did simple measurement tools (mean, SD, histograms, correlations) play in detecting the fraud?**
+
+COME TO THIS LATER
+
+## Part 4: Formalizing the Evidence with Regression 
+
+### **4.1 Regression as a Fraud Detector**
+
+**Q4.1:** **For the Study 1 control group, fit a linear regression predicting therm2 from therm1. Store the result as fit_s1 and display the summary. Report the slope, the R-squared, and the residual standard error.**
+
+**Hint: Use lm(therm2 \~ therm1, data = ...) and summary( ).**
+
+```{r}
+
+study1_control_lm2 <- gay_r |>
+  filter(study == 1, treatment == "No Contact") 
+
+fit_s1 <- lm(therm2 ~ therm1, data = study1_control_lm)
+summary(fit_s1)
+
+
+```
+
+**Q4.2:** **Repeat Q4.1 for the Study 2 control group. Store as fit_s2. Report the same three quantities: slope, R-squared, and residual standard error. Compare the two models. In fabricated data, we’d expect̂ 𝛽1 ≈ 1 and 𝑅2 ≈ 1 because the “follow- up” data is just a copy of the baseline with tiny noise added. In real data, we’d expect regression to the mean:̂ 𝛽1 \< 1 and lower 𝑅2. Which pattern do you see? (3–4 sentences)**
+
+```{r}
+
+study1_control_lm2 <- gay_r |>
+  filter(study == 2, treatment == "No Contact") 
+
+fit_s2 <- lm(therm2 ~ therm1, data = study1_control_lm)
+summary(fit_s1)
 ```
