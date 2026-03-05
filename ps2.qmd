@@ -228,7 +228,7 @@ Noticed that they have very similar means, medians and standard-deviations. ccap
 
 **Q2.3 Create side-by-side histograms comparing the LaCour Study 1 baseline (therm1) and the CCAP data (gaytherm). Use the same bin breaks for both: breaks = seq(0, 100, by = 5).**
 
-**Hint: Combine the two datasets into one data frame with a column indicating the source, then use ggplot() with facet_wrap().**
+***Hint: Combine the two datasets into one data frame with a column indicating the source, then use ggplot() with facet_wrap().***
 
 **Do these look like they came from different populations? (2–3 sentences)**
 
@@ -246,7 +246,7 @@ CCAP_df <- data.frame(
 combined_df <- rbind(LaCour_df, CCAP_df)
 
 plot_lacour_ccap <- ggplot(combined_df, aes(x = therm))+
-  geom_histogram(breaks = seq(0,100, by=5)) +
+  geom_histogram(breaks = seq(0,100, by=5), color = "black", fill = "darkgoldenrod1") +
   facet_wrap(~ source) + 
   labs(title = "Comparing LaCour's and CCAP's dataset")
 
@@ -323,25 +323,18 @@ For these two reasons, Study 2 shows more plausible patterns because its correla
 
 ```{r}
 
-study1_plot <- ggplot(data = study1_control, aes(x = therm1, y = therm2)) + 
-  geom_point(size = 0.45, color = "lightblue") + 
-  labs(title = "therm1 vs therm2 for Study 1 Control Group") +
-  geom_abline(xintercept = 0, slope = 1, color = "black", linetype = "dashed", size = 0.5)
+therm1vs2_plot <- ggplot(data = gay_r, aes(x=therm1, y= therm2)) +
+  geom_point(shape = 21, fill = NA, color = "cyan4") + 
+  geom_abline(xintercept = 0, slope = 1, color = "black",linetype = "dashed", size = 1) + 
+  facet_wrap(~ study) + 
+  labs(title = "therm1 vs therm2 for Study1 and Study 2")
 
-study1_plot
-
-study2_plot <- ggplot(data = study2_control, aes(x = therm1, y = therm2)) + 
-  geom_point(size = 0.45, color = "purple") + 
-  labs(title = "therm1 vs therm2 for Study 2 Control Group")+geom_abline(xintercept = 0, slope = 1, linetype = "dashed", size = 0.5)
-
-study2_plot
+therm1vs2_plot
 
 ```
 
 ```{r}
-ggsave("output/study1_control.png", plot = study1_plot,
-       width = 8, height = 5)
-ggsave("output/study2_control.png", plot = study2_plot,
+ggsave("output/therm1vs2_plot.png", plot = therm1vs2_plot,
        width = 8, height = 5)
 ```
 
@@ -349,4 +342,106 @@ Study2 looks more like longitudinal data because there's greater variation in th
 
 ### **2.3 Putting It All Together**
 
-Q2.6 You’ve now found three irregularities: 1. The baseline distributions match an existing national survey 2. The re-test correlations are implausibly high (Study 1) 3. The within-person changes are implausibly small (Study 1) In 4–5 sentences, explain why these three findings together suggest the data were fabricated rather than collected in a real experiment. Use specific numbers from your analysis. Why would a fabricator produce data with these properties?
+**Q2.6 You’ve now found three irregularities:**
+
+**1. The baseline distributions match an existing national survey**
+
+**2. The re-test correlations are implausibly high (Study 1)**
+
+**3. The within-person changes are implausibly small (Study 1)**
+
+**In 4–5 sentences, explain why these three findings together suggest the data were fabricated rather than collected in a real experiment. Use specific numbers from your analysis. Why would a fabricator produce data with these properties?**
+
+Study 1 Baseline distributions of data match CCAP. Study 1 re-test correlations across therm1 and therm2 are implausibly high, with a correlation of 0.998. The within-person changes are also implausibly small... MORE WORDS
+
+## Part 3: What Real Data Looks Like 
+
+### **3.1 Comparing Baselines** 
+
+**Q3.1: Filter gayreshaped.csv to Study 2. How many observations? Calculate the mean and SD of therm1 (baseline) for the treatment group and the control group separately.**
+
+```{r}
+gay_r_study2 <- gay_r |>
+  mutate(
+    treatment = case_when(
+      treatment %in% c("Recycling Script by Gay Canvasser", "Same-Sex Marriage Script by Gay Canvasser", "Recycling Script by Straight Canvasser", "Same-Sex Marriage Script by Straight Canvasser") ~ 1, 
+      TRUE ~ 0
+    )
+  ) |>
+  filter(study == 2) |>
+  group_by(
+    treatment
+  ) |>
+  summarize(
+    mean_therm1 = mean(therm1), 
+    sd_therm1 = sd(therm1)
+  )
+
+gay_r_study2
+
+
+```
+
+**Q3.2: Create side-by-side histograms of Study 1 baseline (therm1) and Study 2 baseline (therm1), using the same bins as before. How do they compare visually? (2–3 sentences).**
+
+```{r}
+
+plot_study1vs2 <- ggplot(gay_r, aes(x = therm1)) +
+  geom_histogram(breaks = seq(0, 100, by = 5), color = "black", fill = "darkseagreen") + 
+  facet_wrap(~ study) +
+  labs(title = "Comparing Study 1 and Study 2 Baseline")
+
+plot_study1vs2
+  
+
+```
+
+```{r}
+ggsave("output/study1vs2.png", plot = plot_study1vs2,
+       width = 8, height = 5)
+```
+
+SHOULD I DO COUNT OR SHOULD I DO PROPORTION?
+
+### **3.2 Checking Balance and Comparing Outcomes in Study 2**
+
+**Q3.3: Filter gayreshaped.csv to Study 2, keeping only the “Same-Sex Marriage Script by Gay Canvasser” and “No Contact” groups. Check balance at baseline: calculate the mean and SD of therm1 for each group and the standardized difference in means (same formula as Q1.5). Do the groups look balanced? (1–2 sentences)**
+
+```{r}
+gay_r_baseline <- gay_r |>
+  filter(study == 1, treatment %in% c("Same-Sex Marriage Script by Gay Canvasser", "No Contact")) |>
+  group_by(treatment) |>
+  summarize(
+    mean_therm1 = mean(therm1), 
+    sd_therm1 = sd(therm1), 
+    .groups = 'drop'
+  ) 
+  
+gay_r_baseline
+
+#Create objects for the mean and sd values: 
+mean_gayr_canvas <- gay_r_baseline$mean_therm1[gay_r_baseline$treatment == "Same-Sex Marriage Script by Gay Canvasser"]
+
+mean_gayr_no_contact <- gay_r_baseline$mean_therm1[gay_r_baseline$treatment == "No Contact"]
+
+sd_gayr_canvas <- gay_r_baseline$sd_therm1[gay_r_baseline$treatment == 
+  "Same-Sex Marriage Script by Gay Canvasser"]
+
+sd_gayr_no_contact <- gay_r_baseline$sd_therm1[gay_r_baseline$treatment == "No Contact"]
+
+#compute std difference in means (aka. Cohen's d) using the given formula: 
+
+gayr_std_mean_diff <- (mean_gayr_canvas - mean_gayr_no_contact) / sqrt((sd_gayr_canvas^2 + sd_gayr_no_contact^2)/2)
+
+gayr_std_mean_diff
+```
+
+Yes the two groups look balanced - the mean of therm1 are both similar, only differing by 0.7 points, and the standard deviations are almost identical. The standardized difference in means, in absolute value, is 0.025 which is less than 0.25, suggesting a good balance.
+
+**Q3.4: Now compare outcomes. Calculate the mean therm2 (post-conversation) for each group. What is the difference in post-period means (gay canvasser minus no contact)?**
+
+```{r}
+
+
+
+```
