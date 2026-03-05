@@ -306,3 +306,47 @@ results <- data.frame(
 
 results
 ```
+
+From above, we observe how Study 2 has a correlation value of 0.973 which is just slightly out of the normal range. Study 1 has a correlation value of 0.998 which suggests that it is almost perfectly correlated, which is highly unusual. Because we are measuring peoples' attitudes at two different points in time, we'd expect some variation (people may read questions differently, misinterpret, etc. that may lead to small random variations).
+
+Observing the changes in standard deviation, Study 1 shows a change of \~2 points which is very small, suggesting that most peoples' attitudes barely changed. On the other hand, Study 2 showed a change of 6.6 points which shows more normal variability we'd expect with social science data.
+
+For these two reasons, Study 2 shows more plausible patterns because its correlation and variability expected with real=life data. Study 1's near-perfect correlation and very minute change suggests an incredibly stable, and maybe unrealistically stable data.
+
+**Q2.5: Create two scatter plots side by side:**
+
+**(a) Study 1 control group: therm1 (x-axis) vs therm2 (y-axis), with a 45-degree line**
+
+**(b) Study 2 control group: therm1 (x-axis) vs therm2 (y-axis), with a 45-degree line**
+
+**Describe the differences. Which looks more like real longitudinal data, and why? (3–4 sentences)**
+
+```{r}
+
+study1_plot <- ggplot(data = study1_control, aes(x = therm1, y = therm2)) + 
+  geom_point(size = 0.45, color = "lightblue") + 
+  labs(title = "therm1 vs therm2 for Study 1 Control Group") +
+  geom_abline(xintercept = 0, slope = 1, color = "black", linetype = "dashed", size = 0.5)
+
+study1_plot
+
+study2_plot <- ggplot(data = study2_control, aes(x = therm1, y = therm2)) + 
+  geom_point(size = 0.45, color = "purple") + 
+  labs(title = "therm1 vs therm2 for Study 2 Control Group")+geom_abline(xintercept = 0, slope = 1, linetype = "dashed", size = 0.5)
+
+study2_plot
+
+```
+
+```{r}
+ggsave("output/study1_control.png", plot = study1_plot,
+       width = 8, height = 5)
+ggsave("output/study2_control.png", plot = study2_plot,
+       width = 8, height = 5)
+```
+
+Study2 looks more like longitudinal data because there's greater variation in the data, compared to Study 1 where it's a perfect consistent correlation. This is less plausible because longitudinal studies record peoples' responses at different times, and because peoples' values and attitudes change over time, it's highly likely that their responses would vary with time.
+
+### **2.3 Putting It All Together**
+
+Q2.6 You’ve now found three irregularities: 1. The baseline distributions match an existing national survey 2. The re-test correlations are implausibly high (Study 1) 3. The within-person changes are implausibly small (Study 1) In 4–5 sentences, explain why these three findings together suggest the data were fabricated rather than collected in a real experiment. Use specific numbers from your analysis. Why would a fabricator produce data with these properties?
